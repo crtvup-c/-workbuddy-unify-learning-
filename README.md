@@ -22,17 +22,17 @@ bash bootstrap.sh ~/Downloads/unify-auth-0.2.14-darwin-arm64.zip
 
 ## 让别人搜到
 
-仓库：https://github.com/crtvup-c/-workbuddy-unify-learning-
+国内优先用 Gitee。仓库根目录就是本市场（根上有 `.codebuddy-plugin/marketplace.json`）。
 
-1. 仓库根目录就是本市场（根上有 `.codebuddy-plugin/marketplace.json`）。
-2. 在 `plugins/unify-learning/release.json` 填写 `baseUrl`（zip 和 `bootstrap.ps1` / `bootstrap.sh` 的下载根，不要末尾斜杠）。CLI 安装包不在这个 Git 仓库里。
-3. 用户在 WorkBuddy 添加市场，源填：
+WorkBuddy 添加市场时填：
 
 ```text
-crtvup-c/-workbuddy-unify-learning-
+https://gitee.com/QiuZH712/workbuddy-unify-learning.git
 ```
 
-4. 搜索「课程」「学习环境」或「unify-auth」，点安装 **unify-learning**。
+GitHub 备用：`https://github.com/crtvup-c/-workbuddy-unify-learning-.git`
+
+然后搜索「课程」「学习环境」或「unify-auth」，安装 **unify-learning**。CLI 安装包不在这个 Git 仓库里，地址写在 `plugins/unify-learning/release.json` 的 `baseUrl`。
 
 官方默认市场要另外向 WorkBuddy 申请上架；未上架前，只有添加过这个市场的人能搜到。
 
