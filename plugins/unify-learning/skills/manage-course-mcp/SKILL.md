@@ -19,7 +19,7 @@ description: 通过标准学习环境 MCP 服务管理课程蓝本、章节、�
 1. **直接调用业务入口，不要先查登录再调接口，也不要自己先跑安装命令。**
    - 课程查询：Windows `scripts\run-mcp.cmd`，macOS `scripts/run-mcp.sh`。
    - 本地上传：Windows `scripts\run-upload.cmd`，macOS `scripts/run-upload.sh`。
-   - 入口内部会调用 `install-cli`。它读取 `release.json`，按系统下载 0.2.15 安装包、校验 SHA-256、安装包内 Node。已登录不打开浏览器；未登录才打开浏览器。安装或登录失败时入口直接退出，不会继续调用课程接口。
+   - 入口内部会调用 `install-cli`。它读取 `release.json`，按系统下载对应版本安装包、校验 SHA-256、安装包内 Node。已登录不打开浏览器；未登录才打开浏览器。安装或登录失败时入口直接退出，不会继续调用课程接口。
    - 禁止直接运行 `mcp-call.mjs` 或 `upload-media.mjs`。禁止要求用户下载 zip、复制命令、粘贴令牌，或安装旧版 0.2.14。
 2. **MCP 只透传 Bearer，不换票**。Manage.MCP 只校验 `Authorization: Bearer` 并转给 Manage.API，不会自己调 `unify-auth`。
 3. **业务调用只走本地脚本换票**。`run-mcp` 用安装目录里的 Node 执行 `mcp-call.mjs`，脚本内部执行 `unify-auth token get learning --format json`（0.2.9+ 默认 course-read）。令牌只进入这一次请求的 `Authorization`，不进对话。不要直接运行 `token get`。
