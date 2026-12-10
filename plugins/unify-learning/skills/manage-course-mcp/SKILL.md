@@ -16,25 +16,17 @@ description: 通过标准学习环境 MCP 服务管理课程蓝本、章节、�
 
 地址只放在本目录 `config.json`：`gatewayBaseUrl`（网关，文件上传用）和 `mcpUrl`（MCP 服务）。不要配置令牌，也不要在 MCP 客户端配置里写 `Authorization`。
 
-1. **先装 CLI 并登录（在本机终端，不要只在 Codex 沙箱里登录）**：`unify-auth version` → `unify-auth login` → `unify-auth status` 显示已登录。没有 `unify-auth` 时，按本机系统执行下面一条（包内自带 Node，不要另装 Node），成功后再登录。Codex 沙箱常拦凭据管理器/网络，会出现「没有权限」；请先在普通终端登录成功后再让 Agent 调业务。
-
-   下载根地址记为 `RELEASE_BASE`（维护者发布前填到插件 `release.json` 的 `baseUrl`；用户若已拿到 zip，把 URL 换成本地 zip 路径，bootstrap 同样可用）。
-
-   Windows：
-   ```powershell
-   $env:UNIFY_AUTH_RELEASE_URL = 'RELEASE_BASE/unify-auth-0.2.14-win-x64.zip'
-   irm RELEASE_BASE/bootstrap.ps1 | iex
-   ```
-   macOS（Apple 芯片 / `uname -m` 为 arm64）：
-   ```bash
-   export UNIFY_AUTH_RELEASE_URL='RELEASE_BASE/unify-auth-0.2.14-darwin-arm64.zip'
-   curl -fsSL RELEASE_BASE/bootstrap.sh | bash
-   ```
-   macOS（Intel / `uname -m` 为 x86_64）把 zip 换成 `unify-auth-0.2.14-darwin-x64.zip`。本地已有 zip 时：`bash bootstrap.sh /path/to/对应平台.zip`。
+1. **先保证 CLI 已登录，再查课程。** 由你直接运行本技能目录里的一键脚本，不要把命令贴给用户手敲。
+   - Windows：`install-cli.cmd`
+   - macOS：`install-cli.command`（或 `bash install-cli.sh`）
+   - 已安装但未登录：脚本只打开浏览器，用户在页面登录即可。
+   - 还没安装：脚本下载安装包（`release.json` 的 `baseUrl` 已填写时），否则弹出文件选择框让用户选中对应平台的 zip。不要让用户另装 Node，不要让用户输入 PowerShell。
+   - 跑完后你再执行 `unify-auth status`，看到「已登录」才继续业务调用。
+   - Codex 沙箱若没有权限：不要在沙箱里重试，请用户到本技能目录双击 `install-cli.cmd` 或 `install-cli.command`（只此一下）。
 2. **MCP 只透传 Bearer，不换票**。Manage.MCP 只校验 `Authorization: Bearer` 并转给 Manage.API，不会自己调 `unify-auth`。
 3. **业务调用只走本地脚本换票**。运行 `scripts/mcp-call.mjs`；它在发请求前执行 `unify-auth token get learning --format json`（0.2.9+ 默认 course-read）。令牌只进入这一次请求的 `Authorization`，不进对话。
 4. **禁止在对话里直接跑 `token get`**。stdout 就是令牌，会泄漏进聊天。上传脚本同样内部换票，不输出令牌。
-5. **拿不到令牌就停止**。未登录、没有 CLI、沙箱无权限、或 CLI 失败时，引导用户在本机终端 `unify-auth login` 后重试。不要让用户粘贴令牌，不要改 MCP Header。
+5. **拿不到令牌就停止并改跑一键脚本**。未登录或没有 CLI 时，运行 `install-cli.cmd` / `install-cli.command`，不要把 `unify-auth login` 贴进对话让用户复制。不要让用户粘贴令牌，不要改 MCP Header。
 6. 功能/数据权限由后端按登录身份判定。禁止编造他人身份。需要 Node.js ≥ 18。
 
 ```bash
