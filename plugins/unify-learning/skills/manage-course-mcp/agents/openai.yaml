@@ -1,0 +1,7 @@
+interface:
+  display_name: "课程管理 (MCP)"
+  short_description: "通过标准学习环境 MCP 管理课程蓝本、活动、测验、证书、成就、能力、知识点和直播课"
+  default_prompt: "用 $manage-course-mcp 通过 MCP 工具管理课程：先调用 list-my-projects 确认项目，再按需查询与编辑蓝本课内容、专项活动、成就、知识点、能力框架和批次直播。仅在需要上传本地封面/课件/视频时使用本目录 upload-media.mjs。"
+
+policy:
+  allow_implicit_invocation: true

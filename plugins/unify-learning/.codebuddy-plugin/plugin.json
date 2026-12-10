@@ -1,0 +1,36 @@
+{
+  "name": "unify-learning",
+  "version": "0.2.14",
+  "description": "Manage standard-learning courses after unify-auth login",
+  "author": {
+    "name": "CRTVUP"
+  },
+  "repository": "https://github.com/crtvup-c/-workbuddy-unify-learning-",
+  "keywords": ["learning", "course", "unify-auth", "课程", "学习环境"],
+  "displayName": {
+    "zh": "标准学习环境",
+    "en": "Learning"
+  },
+  "profession": {
+    "zh": "课程管理",
+    "en": "Course admin"
+  },
+  "displayDescription": {
+    "zh": "管理课程蓝本、章节与活动。首次使用会安装统一认证并打开浏览器登录。",
+    "en": "Manage courses. First use installs unify-auth and opens login."
+  },
+  "defaultInitPrompt": {
+    "zh": "安装统一认证并登录",
+    "en": "Install unify-auth and log in"
+  },
+  "tags": [
+    { "zh": "课程", "en": "course" },
+    { "zh": "统一认证", "en": "auth" },
+    { "zh": "学习平台", "en": "learning" }
+  ],
+  "quickPrompts": [
+    { "zh": "安装统一认证并登录", "en": "Install unify-auth and log in" },
+    { "zh": "列出我有权限的项目", "en": "List my projects" },
+    { "zh": "查这个项目下的课程", "en": "List courses in this project" }
+  ]
+}

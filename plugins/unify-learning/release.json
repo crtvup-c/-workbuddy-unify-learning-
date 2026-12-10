@@ -1,0 +1,11 @@
+{
+  "version": "0.2.14",
+  "baseUrl": "",
+  "files": {
+    "win-x64": "unify-auth-0.2.14-win-x64.zip",
+    "darwin-arm64": "unify-auth-0.2.14-darwin-arm64.zip",
+    "darwin-x64": "unify-auth-0.2.14-darwin-x64.zip",
+    "bootstrapPs1": "bootstrap.ps1",
+    "bootstrapSh": "bootstrap.sh"
+  }
+}
