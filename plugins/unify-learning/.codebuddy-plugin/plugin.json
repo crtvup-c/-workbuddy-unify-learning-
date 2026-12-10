@@ -1,6 +1,6 @@
 {
   "name": "unify-learning",
-  "version": "0.2.14",
+  "version": "0.2.15",
   "description": "Manage standard-learning courses after unify-auth login",
   "author": {
     "name": "CRTVUP"

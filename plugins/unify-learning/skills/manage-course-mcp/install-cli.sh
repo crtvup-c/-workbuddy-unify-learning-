@@ -1,73 +1,93 @@
 #!/usr/bin/env bash
-# 双击或由 Agent 执行：已安装则只打开浏览器登录；否则选择 / 下载安装包。
+# 转交给 ensure-cli.mjs。没有 Node 时先按 release.json 安装带 node 的 CLI 包，再执行 ensure。
 set -euo pipefail
 HERE="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+ENSURE="$HERE/scripts/ensure-cli.mjs"
 
-launcher=""
-if command -v unify-auth >/dev/null 2>&1; then
-  launcher="$(command -v unify-auth)"
-elif [[ -x "${HOME}/.local/share/unify-auth/bin/unify-auth" ]]; then
-  launcher="${HOME}/.local/share/unify-auth/bin/unify-auth"
-fi
-
-if [[ -n "$launcher" ]]; then
-  echo "Opening browser to sign in..."
-  set +e
-  "$launcher" login
-  code=$?
-  set -e
-  status="$("$launcher" status 2>&1 || true)"
-  echo "$status"
-  if [[ "$status" == *"已登录"* ]]; then
-    exit 0
+bundled_node() {
+  if [[ -x "${HOME}/.local/share/unify-auth/bin/node" ]]; then
+    printf '%s\n' "${HOME}/.local/share/unify-auth/bin/node"
   fi
-  exit "$code"
+}
+
+NODE="$(bundled_node || true)"
+if [[ -z "$NODE" && -n "$(command -v node || true)" ]]; then
+  NODE="$(command -v node)"
+fi
+if [[ -n "$NODE" ]]; then
+  exec "$NODE" "$ENSURE" "$@"
 fi
 
-zip_path="${1:-}"
-release_file="$HERE/release.json"
-if [[ ! -f "$release_file" ]]; then
-  release_file="$(cd "$HERE/../.." && pwd)/release.json"
+os_name="$(uname -s)"
+arch="$(uname -m)"
+if [[ "$os_name" != "Darwin" ]]; then
+  echo "当前没有 ${os_name} 安装包。" >&2
+  exit 2
 fi
+case "$arch" in
+  arm64|aarch64) key="darwin-arm64" ;;
+  x86_64|amd64) key="darwin-x64" ;;
+  *) echo "不支持的架构：$arch" >&2; exit 2 ;;
+esac
 
-if [[ -z "$zip_path" && -f "$release_file" ]]; then
-  base="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1],encoding="utf-8")).get("baseUrl") or "")' "$release_file" 2>/dev/null || true)"
-  if [[ -z "$base" ]]; then
-    base="$(node -e 'const r=require(process.argv[1]); process.stdout.write(r.baseUrl||"")' "$release_file" 2>/dev/null || true)"
-  fi
-  arch="$(uname -m)"
-  case "$arch" in
-    arm64|aarch64) key=darwin-arm64 ;;
-    *) key=darwin-x64 ;;
-  esac
-  if [[ "$(uname -s)" == "Linux" ]]; then
-    echo "Linux package is not published. Use the macOS or Windows installer." >&2
-    exit 2
-  fi
-  if [[ -n "$base" ]]; then
-    name="$(node -e 'const r=require(process.argv[1]); const k=process.argv[2]; process.stdout.write((r.files&&r.files[k])||"")' "$release_file" "$key")"
-    zip_path="${TMPDIR:-/tmp}/$name"
-    echo "Downloading ${base%/}/$name"
-    curl -fsSL "${base%/}/$name" -o "$zip_path"
-  fi
-fi
-
-if [[ -z "$zip_path" ]]; then
-  zip_path="$(osascript -e 'POSIX path of (choose file with prompt "选择 unify-auth 的 macOS 安装包")' || true)"
-  zip_path="${zip_path%$'\r'}"
-fi
-if [[ -z "$zip_path" || ! -f "$zip_path" ]]; then
-  echo "No installer selected" >&2
+release=""
+dir="$HERE"
+for _ in 1 2 3 4 5; do
+  if [[ -f "$dir/release.json" ]]; then release="$dir/release.json"; break; fi
+  dir="$(dirname "$dir")"
+done
+if [[ -z "$release" ]]; then
+  echo "找不到 release.json" >&2
   exit 2
 fi
 
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "没有 Node 时需要 python3 才能读取 release.json。" >&2
+  exit 2
+fi
+eval "$(python3 -c '
+import json,sys
+r=json.load(open(sys.argv[1],encoding="utf-8"))
+file=(r.get("files") or {}).get(sys.argv[2]) or {}
+name=file.get("name") if isinstance(file, dict) else (file or "")
+sha=(file.get("sha256") if isinstance(file, dict) else "") or ""
+base=(r.get("baseUrl") or "").rstrip("/")
+print("BASE="+json.dumps(base))
+print("NAME="+json.dumps(name))
+print("SHA="+json.dumps(sha.lower()))
+' "$release" "$key")"
+
+if [[ -z "$BASE" ]]; then
+  echo "release.json 的 baseUrl 未配置，无法自动下载。不会打开文件选择框。" >&2
+  exit 2
+fi
+if [[ ! "$SHA" =~ ^[a-f0-9]{64}$ ]]; then
+  echo "发行清单缺少 ${key} 的 SHA-256，已停止。" >&2
+  exit 2
+fi
+
+zip_path="${TMPDIR:-/tmp}/$NAME"
+curl -fsSL "$BASE/$NAME" -o "$zip_path"
+actual="$(shasum -a 256 "$zip_path" | awk '{print $1}')"
+if [[ "$actual" != "$SHA" ]]; then
+  rm -f "$zip_path"
+  echo "安装包 SHA-256 不一致，已拒绝安装。" >&2
+  exit 1
+fi
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/unify-auth-setup.XXXXXX")"
-trap 'rm -rf "$tmp"' EXIT
 unzip -qo "$zip_path" -d "$tmp"
+rm -f "$zip_path"
 installer="$(find "$tmp" -name install.sh -type f | head -n 1)"
 if [[ -z "$installer" ]]; then
-  echo "Zip has no install.sh. Use unify-auth-*-darwin-arm64.zip or darwin-x64.zip" >&2
+  rm -rf "$tmp"
+  echo "安装包中没有 install.sh" >&2
+  exit 1
+fi
+UNIFY_AUTH_SKIP_LOGIN=1 UNIFY_AUTH_SKIP_SKILL=1 bash "$installer"
+rm -rf "$tmp"
+NODE="$(bundled_node || true)"
+if [[ -z "$NODE" ]]; then
+  echo "安装包未包含 bin/node，不能调用课程脚本。" >&2
   exit 2
 fi
-chmod +x "$installer"
-bash "$installer"
+exec "$NODE" "$ENSURE" "$@"

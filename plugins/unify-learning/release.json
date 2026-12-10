@@ -1,11 +1,20 @@
 {
-  "version": "0.2.14",
+  "schemaVersion": 1,
+  "version": "0.2.15",
+  "minimumCliVersion": "0.2.15",
   "baseUrl": "",
   "files": {
-    "win-x64": "unify-auth-0.2.14-win-x64.zip",
-    "darwin-arm64": "unify-auth-0.2.14-darwin-arm64.zip",
-    "darwin-x64": "unify-auth-0.2.14-darwin-x64.zip",
-    "bootstrapPs1": "bootstrap.ps1",
-    "bootstrapSh": "bootstrap.sh"
+    "win-x64": {
+      "name": "unify-auth-0.2.15-win-x64.zip",
+      "sha256": ""
+    },
+    "darwin-arm64": {
+      "name": "unify-auth-0.2.15-darwin-arm64.zip",
+      "sha256": ""
+    },
+    "darwin-x64": {
+      "name": "unify-auth-0.2.15-darwin-x64.zip",
+      "sha256": ""
+    }
   }
 }

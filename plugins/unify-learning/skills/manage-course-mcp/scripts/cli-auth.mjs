@@ -111,6 +111,10 @@ function authFailureReason(err) {
   return 'CLI 没有返回可用令牌';
 }
 
+export function rememberToken(token) {
+  if (token) heldToken = token;
+}
+
 export function readAccessToken() {
   let stdout = '';
   try {
