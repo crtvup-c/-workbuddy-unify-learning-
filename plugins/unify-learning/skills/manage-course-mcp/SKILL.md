@@ -5,7 +5,7 @@ description: 通过标准学习环境 MCP 服务管理课程蓝本、章节、�
 
 # 课程管理（MCP 版）
 
-本 Skill 以**标准学习环境 MCP 服务**（全强类型参数，创建与编辑分离）完成课程业务管理。所有 MCP 工具都通过本目录 `scripts/mcp-call.mjs` 调用：脚本先在本地换票，再把 Bearer 放进这一次请求。需要上传本地封面、图标、SCORM 课件或视频时，先运行 `scripts/upload-media.mjs`，拿到 `url` 或 `setting` 后再用 `mcp-call.mjs` 写入。解释器用 CLI 安装包里的 Node（`run-mcp` / `run-upload`），不要假设 WorkBuddy 自带 Node，也不要让用户另装 Node。
+本 Skill 以**标准学习环境 MCP 服务**（全强类型参数，创建与编辑分离）完成课程业务管理。业务入口是 `scripts/run-mcp`，上传入口是 `scripts/run-upload`。这两个入口会先运行本目录的 `install-cli`，完成 CLI 下载、校验、安装和登录检查，再用安装目录里的 Node 调用 `mcp-call.mjs` 或 `upload-media.mjs`。不要直接运行这两个 `.mjs`，也不要假设 WorkBuddy 或用户机器已经有 Node。
 
 - **MCP 工具速查表**：[references/tools.md](references/tools.md)
 - **活动配置与常用枚举说明**：[references/fields.md](references/fields.md)
@@ -16,14 +16,13 @@ description: 通过标准学习环境 MCP 服务管理课程蓝本、章节、�
 
 地址只放在本目录 `config.json`：`gatewayBaseUrl`（网关，文件上传用）和 `mcpUrl`（MCP 服务）。不要配置令牌，也不要在 MCP 客户端配置里写 `Authorization`。
 
-1. **每次课程请求先跑本目录的自动安装脚本，再调业务。** 由你执行，不要把命令贴给用户复制。
-   - Windows：`install-cli.cmd`
-   - macOS：`install-cli.command`
-   - 脚本会检查 CLI 版本。缺失或过低时按 `release.json` 下载对应平台 zip、校验 SHA-256 并安装。`baseUrl` 或校验和未配置时脚本直接失败，不会弹出文件选择框。
-   - 已登录则不打开浏览器。未登录才打开浏览器，登录成功后你再继续业务调用。登录被取消或安装失败时停止，不要调用课程接口。
-   - 不要要求用户手工下载 zip、选择文件、复制 `unify-auth login` 或粘贴令牌。
+1. **直接调用业务入口，不要先查登录再调接口，也不要自己先跑安装命令。**
+   - 课程查询：Windows `scripts\run-mcp.cmd`，macOS `scripts/run-mcp.sh`。
+   - 本地上传：Windows `scripts\run-upload.cmd`，macOS `scripts/run-upload.sh`。
+   - 入口内部会调用 `install-cli`。它读取 `release.json`，按系统下载 0.2.15 安装包、校验 SHA-256、安装包内 Node。已登录不打开浏览器；未登录才打开浏览器。安装或登录失败时入口直接退出，不会继续调用课程接口。
+   - 禁止直接运行 `mcp-call.mjs` 或 `upload-media.mjs`。禁止要求用户下载 zip、复制命令、粘贴令牌，或安装旧版 0.2.14。
 2. **MCP 只透传 Bearer，不换票**。Manage.MCP 只校验 `Authorization: Bearer` 并转给 Manage.API，不会自己调 `unify-auth`。
-3. **业务调用只走本地脚本换票**。Windows 运行 `scripts\run-mcp.cmd`，macOS 运行 `scripts/run-mcp.sh`。脚本用 CLI 自带的 Node 执行 `mcp-call.mjs`，并在发请求前执行 `unify-auth token get learning --format json`（0.2.9+ 默认 course-read）。令牌只进入这一次请求的 `Authorization`，不进对话。不要直接运行 `token get`，也不要改用系统 PATH 里的 `node`。
+3. **业务调用只走本地脚本换票**。`run-mcp` 用安装目录里的 Node 执行 `mcp-call.mjs`，脚本内部执行 `unify-auth token get learning --format json`（0.2.9+ 默认 course-read）。令牌只进入这一次请求的 `Authorization`，不进对话。不要直接运行 `token get`。
 4. **禁止在对话里直接跑 `token get`**。stdout 就是令牌，会泄漏进聊天。上传脚本同样内部换票，不输出令牌。
 5. **拿不到令牌或安装失败就停止。** 说明脚本输出的原因。不要让用户粘贴令牌，不要改 MCP Header。HTTP 403 是权限不足，不要当成未登录反复打开浏览器。
 6. 功能/数据权限由后端按登录身份判定。禁止编造他人身份。
@@ -40,7 +39,7 @@ scripts/run-mcp.sh --tool <工具名> --args '<JSON 对象>'
 ## 核心工作流与约束
 
 ### 1. 标准调用顺序（必须遵守）
-1. **先定项目**：首次操作用 `mcp-call.mjs --tool list-my-projects`。用户未指定项目时，优先使用返回的 `CurrentProjectId`（最近使用且仍有权限的项目），若为空则取有权限项目列表中的第一个（后续所有业务工具都必须显式传入 `projectId`）。
+1. **先定项目**：首次操作用 `run-mcp --tool list-my-projects`。用户未指定项目时，优先使用返回的 `CurrentProjectId`（最近使用且仍有权限的项目），若为空则取有权限项目列表中的第一个（后续所有业务工具都必须显式传入 `projectId`）。
 2. **先查后改**：修改/删除任何对象前，先调用只读查询工具（如 `search-courses`、`get-course-outline`、`list-course-batches`、`list-frameworks`）获取精确 `Id`，**不猜测或凭空构造 Id**。若发现同名章节、活动或批次，先向用户确认具体目标 `Id` 再执行写入。
 3. **现阶段开放边界**：
    - **课程本身只读**（不提供创建或编辑课程基础信息）；
@@ -73,7 +72,7 @@ scripts/run-mcp.sh --tool <工具名> --args '<JSON 对象>'
 
 ## 本地文件上传衔接（上传、解析与资源登记）
 
-MCP 不直接传输本地大文件。用户给出本地文件路径时，先运行 `<skill-dir>/scripts/upload-media.mjs`。脚本读取 `config.json` 的 `gatewayBaseUrl`（可用 `--base-url` 临时覆盖），自行向 CLI 换票后上传，再把返回的 `url` 或 `setting` 对象传给对应 MCP 工具。脚本失败且提示先 `unify-auth login` 时，停下来让用户登录，不要另找令牌。
+MCP 不直接传输本地大文件。用户给出本地文件路径时，先运行 `scripts/run-upload.cmd` 或 `scripts/run-upload.sh`。脚本读取 `config.json` 的 `gatewayBaseUrl`（可用 `--base-url` 临时覆盖），自行向 CLI 换票后上传，再把返回的 `url` 或 `setting` 对象传给对应 MCP 工具。安装或登录失败时停止，不要另找令牌，也不要改走 `upload-media.mjs`。
 
 ```bash
 # 1. 上传直播封面 / 证书图标（本地 jpg/png，完成上传与 FileResource 登记，返回 url）

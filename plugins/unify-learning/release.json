@@ -2,19 +2,19 @@
   "schemaVersion": 1,
   "version": "0.2.15",
   "minimumCliVersion": "0.2.15",
-  "baseUrl": "",
+  "baseUrl": "https://github.com/crtvup-c/CRTVUP.Unify.AgentAuth.Releases/releases/download/v0.2.15",
   "files": {
     "win-x64": {
       "name": "unify-auth-0.2.15-win-x64.zip",
-      "sha256": ""
+      "sha256": "cfad7142b5c903e6cf64b5d6cda02334ce345c4eb8ccdc64411bb73d873dc585"
     },
     "darwin-arm64": {
       "name": "unify-auth-0.2.15-darwin-arm64.zip",
-      "sha256": ""
+      "sha256": "636c82eb014f4695564a7275f11f1f892addae85984ae8a37de1605cc9aaa4d1"
     },
     "darwin-x64": {
       "name": "unify-auth-0.2.15-darwin-x64.zip",
-      "sha256": ""
+      "sha256": "7049b7acd30e772cce7cc4a256e25f60a1be36a3e7b9e81c73e3d11651ba1333"
     }
   }
 }

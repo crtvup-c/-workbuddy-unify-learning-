@@ -10,7 +10,7 @@
       "name": "unify-learning",
       "source": "./plugins/unify-learning",
       "description": "标准学习环境课程管理。安装后按技能引导安装 unify-auth 并登录。",
-      "version": "0.2.15",
+      "version": "0.2.16",
       "keywords": ["课程", "学习环境", "unify-auth", "统一认证"]
     }
   ]

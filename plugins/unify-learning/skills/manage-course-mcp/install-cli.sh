@@ -41,21 +41,25 @@ if [[ -z "$release" ]]; then
   exit 2
 fi
 
-if ! command -v python3 >/dev/null 2>&1; then
-  echo "没有 Node 时需要 python3 才能读取 release.json。" >&2
-  exit 2
-fi
-eval "$(python3 -c '
-import json,sys
-r=json.load(open(sys.argv[1],encoding="utf-8"))
-file=(r.get("files") or {}).get(sys.argv[2]) or {}
-name=file.get("name") if isinstance(file, dict) else (file or "")
-sha=(file.get("sha256") if isinstance(file, dict) else "") or ""
-base=(r.get("baseUrl") or "").rstrip("/")
-print("BASE="+json.dumps(base))
-print("NAME="+json.dumps(name))
-print("SHA="+json.dumps(sha.lower()))
-' "$release" "$key")"
+# 只用 awk 解析固定的 release.json 字段，不调用外部 JSON 程序，也不要求预装 Node。
+eval "$(awk -v key="$key" '
+  function unquote(s) {
+    sub(/^[^"]*"/, "", s)
+    sub(/".*$/, "", s)
+    return s
+  }
+  /"baseUrl"/ { base = unquote($0) }
+  $0 ~ ("\"" key "\"") { inkey = 1 }
+  inkey && /"name"/ { name = unquote($0) }
+  inkey && /"sha256"/ { sha = tolower(unquote($0)); inkey = 0 }
+  END {
+    gsub(/\/+$/, "", base)
+    gsub(/[^A-Za-z0-9._:\/-]/, "", base)
+    gsub(/[^A-Za-z0-9._-]/, "", name)
+    gsub(/[^a-f0-9]/, "", sha)
+    printf "BASE=%s\nNAME=%s\nSHA=%s\n", base, name, sha
+  }
+' "$release")"
 
 if [[ -z "$BASE" ]]; then
   echo "release.json 的 baseUrl 未配置，无法自动下载。不会打开文件选择框。" >&2
